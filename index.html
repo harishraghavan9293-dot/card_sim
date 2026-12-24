@@ -259,6 +259,85 @@
             gap: 0.55rem;
         }
 
+        #binder-grid, #favorites-grid {
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.45rem;
+        }
+
+        #binder-grid .special-badge,
+        #favorites-grid .special-badge {
+            top: 5px;
+            left: 5px;
+            font-size: 0.78rem;
+            padding: 1px 5px;
+        }
+
+        #card-zoom-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(16, 10, 6, 0.88);
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        #card-zoom-modal.open {
+            display: flex;
+        }
+
+        .card-zoom-sheet {
+            width: 100%;
+            max-width: 360px;
+            background: var(--container-bg);
+            border: 2px solid var(--accent-gold);
+            border-radius: 14px;
+            padding: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+        }
+
+        .card-zoom-frame {
+            aspect-ratio: 2.5 / 3.5;
+            width: 100%;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #e2d9c8;
+            border: 2px solid var(--border-binder);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-zoom-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #1c130d;
+        }
+
+        .card-zoom-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+            font-size: 0.9rem;
+        }
+
+        .card-zoom-actions {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 0.5rem;
+        }
+
+        .card-zoom-actions .close-zoom-btn {
+            width: auto;
+            padding: 0.55rem 0.9rem;
+            background: #3b271b;
+        }
+
         .card-slot {
             aspect-ratio: 2.5 / 3.5;
             background: #e2d9c8;
@@ -484,6 +563,19 @@
             </select>
         </div>
         <div id="favorites-grid"></div>
+    </div>
+	<div id="card-zoom-modal" onclick="handleZoomBackdropClick(event)">
+        <div class="card-zoom-sheet" role="dialog" aria-modal="true" aria-labelledby="zoom-card-title">
+            <div class="card-zoom-frame" id="zoom-card-frame"></div>
+            <div class="card-zoom-meta">
+                <strong id="zoom-card-title">Card</strong>
+                <span id="zoom-card-sub" style="color: #725a41;"></span>
+            </div>
+            <div class="card-zoom-actions">
+                <button type="button" id="zoom-fav-btn">🤍 Favorite</button>
+                <button type="button" class="close-zoom-btn" onclick="closeCardZoom()">Close</button>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -803,13 +895,13 @@ function getRarityTier(rarityStr) {
                 badgesHtml += `<div class="special-badge" style="background: linear-gradient(135deg, #27ae60, #1e8449);">N!</div>`;
             }
 
+            const key = getCardKey(card);
             let heartHtml = "";
             if (showHeart) {
-                const key = getCardKey(card);
                 const isFav = favoritesInventory[key] ? "❤️" : "🤍";
                 heartHtml = `
                     <button type="button" data-card-key="${encodeURIComponent(key)}" onclick="toggleFavoriteByKey(this.dataset.cardKey, event)"
-                        style="position:absolute; bottom:6px; right:6px; width:30px; height:30px; padding:0; border-radius:50%; background:rgba(255,255,255,0.9); font-size:14px; z-index:5;">
+                        style="position:absolute; bottom:4px; right:4px; width:26px; height:26px; padding:0; border-radius:50%; background:rgba(255,255,255,0.92); font-size:12px; z-index:5;">
                         ${isFav}
                     </button>`;
             }
@@ -825,6 +917,11 @@ function getRarityTier(rarityStr) {
                     <div class="unowned-number-slot"><span>#${card.CardNumber || "??"}</span></div>
                     ${heartHtml}
                 `;
+            }
+
+            if (showHeart) {
+                slot.style.cursor = "pointer";
+                slot.addEventListener("click", () => openCardZoom(card, isOwned));
             }
 
             return slot;
@@ -971,7 +1068,7 @@ function getRarityTier(rarityStr) {
             renderTracker();
         }
 
-        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzOvhDOG4uFn_YLRWJKAIQ7b-ykat2E8EhmUVNlrR4VJIE3rYqz3E7QiqiReChu-mVx/exec";
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzP9OVpidSdvfPYot2HdVABWhT_Mxpv5bhcLNGbkl3xihibAnA3ylH35tpTanuVjpQ/exec";
         const BACKEND_TOKEN = "Backend_Token";
         const APP_PASSWORD = "TCG_1993";
 
@@ -1105,16 +1202,66 @@ function getRarityTier(rarityStr) {
 
             favoritedCards.forEach(card => grid.appendChild(createCardSlotElement(card, true, false, true)));
         }
-		function toggleFavoriteByKey(encodedKey, event) {
-    if (event) event.stopPropagation();
-    const key = decodeURIComponent(encodedKey);
-    if (favoritesInventory[key]) delete favoritesInventory[key];
-    else favoritesInventory[key] = true;
+		let activeZoomCardKey = null;
 
-    localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(favoritesInventory));
-    renderBinder();
-    renderFavorites();
-}
+        function toggleFavoriteByKey(encodedKey, event) {
+            if (event) event.stopPropagation();
+            const key = decodeURIComponent(encodedKey);
+            if (favoritesInventory[key]) delete favoritesInventory[key];
+            else favoritesInventory[key] = true;
+
+            localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(favoritesInventory));
+            renderBinder();
+            renderFavorites();
+            syncZoomFavButton();
+        }
+
+        function syncZoomFavButton() {
+            const btn = document.getElementById("zoom-fav-btn");
+            if (!btn || !activeZoomCardKey) return;
+            const isFav = !!favoritesInventory[activeZoomCardKey];
+            btn.textContent = isFav ? "❤️ Favorited" : "🤍 Favorite";
+            btn.dataset.cardKey = encodeURIComponent(activeZoomCardKey);
+            btn.onclick = (e) => toggleFavoriteByKey(btn.dataset.cardKey, e);
+        }
+
+        function openCardZoom(card, isOwned) {
+            const modal = document.getElementById("card-zoom-modal");
+            const frame = document.getElementById("zoom-card-frame");
+            const title = document.getElementById("zoom-card-title");
+            const sub = document.getElementById("zoom-card-sub");
+            if (!modal || !frame) return;
+
+            activeZoomCardKey = getCardKey(card);
+            const cardName = card.CardName || card.Name || `#${card.CardNumber || "??"}`;
+            const rarity = card.Rarity || "Unknown Rarity";
+            const variant = card.Variant || "Normal";
+            const qty = inventory[activeZoomCardKey] || 0;
+
+            title.textContent = cardName;
+            sub.textContent = `${card.Franchise || ""} · ${card.SetName || ""} · ${rarity} (${variant}) · Owned: ${qty}`;
+
+            if (isOwned && card.ImageURL) {
+                frame.innerHTML = `<img src="${card.ImageURL}" alt="${cardName}">`;
+            } else {
+                frame.innerHTML = `<div class="unowned-number-slot"><span>#${card.CardNumber || "??"} (Unowned)</span></div>`;
+            }
+
+            syncZoomFavButton();
+            modal.classList.add("open");
+        }
+
+        function closeCardZoom() {
+            const modal = document.getElementById("card-zoom-modal");
+            if (modal) modal.classList.remove("open");
+            activeZoomCardKey = null;
+        }
+
+        function handleZoomBackdropClick(event) {
+            if (event.target.id === "card-zoom-modal") {
+                closeCardZoom();
+            }
+        }
     </script>
 </body>
 </html>
