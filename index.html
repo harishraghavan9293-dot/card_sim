@@ -496,11 +496,11 @@
         </div>
 
         <details class="cloud-drawer">
-    <summary>⚙️ Sync Vault Tools</summary>
+    <summary>⚙️ Vault Tools</summary>
     <div class="config-actions">
-        <button class="full-span" onclick="refreshMasterData()">🔄 Sync 4 Franchises</button>
+        <button class="full-span" onclick="refreshMasterData()">🔄 Sync Franchises</button>
         <button onclick="exportSetCSV()">Export History</button>
-        <button onclick="syncInventoryFromCloud()">Sync Inventory</button>
+        <button onclick="syncInventoryFromCloud()">Sync History</button>
         <button class="full-span" onclick="resetCollection()" style="background: linear-gradient(135deg, #a93226, #78281f);">Reset Collection</button>
     </div>
 </details>
@@ -511,7 +511,7 @@
     <details class="view-drawer">
         <summary class="view-drawer-summary">
             <span id="active-view-label">📦 Pack Opener</span>
-            <span class="view-drawer-hint">Switch view ▾</span>
+            <span class="view-drawer-hint">Switch▾</span>
         </summary>
         <div class="view-drawer-options">
             <button type="button" class="view-option active" data-tab="packer" onclick="selectView('packer')">📦 Pack Opener</button>
@@ -523,7 +523,7 @@
 
     <div id="packer-workspace" class="workspace active">
         <div class="section-header-card">
-            <h2>Pack Opener</h2>
+            <h2>Rips</h2>
             <button onclick="openPack()">✨ Rip Pack</button>
         </div>
         <div class="card-grid" id="pack-stage"></div>
@@ -531,7 +531,7 @@
 
     <div id="binder-workspace" class="workspace">
         <div class="section-header-card">
-            <h2>Journal</h2>
+            <h2>Registry</h2>
             <span id="binder-counter" style="font-family:'Caveat', cursive; font-size:1.3rem; color: var(--wood-medium);">0 / 0 Owned</span>
         </div>
         <div class="card-grid" id="binder-grid"></div>
@@ -539,7 +539,7 @@
 
     <div id="tracker-workspace" class="workspace">
         <div class="tracker-container">
-            <h2>Analytics</h2>
+            <h2>Metrics</h2>
             <div class="tracker-stats-grid" id="tracker-stats">
                 <div class="stat-card">
                     <h4>Set Completion</h4>
@@ -552,7 +552,7 @@
 
     <div id="favorites-workspace" class="workspace">
         <div class="section-header-card">
-            <h2>Hall of Fame</h2>
+            <h2>Shrine</h2>
             <div class="stat-card" style="width: 100%;">
                 <h4>Total Favorites</h4>
                 <p id="favorites-count-display">0 Cards</p>
@@ -642,7 +642,7 @@
                 if (cachedData && cachedData.length > 0) {
                     masterData = cachedData;
                     populateFranchises();
-                    updateStatus("Mobile archives loaded!");
+                    updateStatus("archives loaded!");
                 } else {
                     await refreshMasterData();
                 }
