@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Card Binder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cinzel+Decorative:wght@700&family=Lora:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#3d2817">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <style>
+        :root {
+            --bg-parchment: #f4efe6;
+            --container-bg: #fffbf5;
+            --text-main: #33261d;
+            --accent-gold: #c59b27;
+            --accent-gold-hover: #dda82d;
+            --wood-dark: #2a1b12;
+            --wood-medium: #4e3524;
+            --border-binder: #d1bfa3;
+            --shadow-card: 0 6px 16px rgba(42, 27, 18, 0.15);
+            --radius-box: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Lora', serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            background: #1a120c;
+        }
+
+        body {
+            background-color: var(--bg-parchment);
+            background-image: radial-gradient(circle, rgba(209, 191, 163, 0.18) 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: var(--text-main);
+            max-width: 480px;
+            width: 100%;
+            margin: 0 auto;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            box-shadow: 0 0 32px rgba(0, 0, 0, 0.45);
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--wood-dark), var(--wood-medium));
+            color: #f9f5ec;
+            border-bottom: 3px solid var(--accent-gold);
+            padding: 1.1rem 1rem;
+            text-align: center;
+        }
+
+        h1 {
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 1.55rem;
+            letter-spacing: 0.8px;
+            color: var(--accent-gold);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .config-panel {
+            background: var(--container-bg);
+            border-bottom: 2px dashed var(--border-binder);
+            padding: 0.85rem 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.7rem;
+        }
+
+        .config-group {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.35rem;
+        }
+
+        .config-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+        }
+
+        .config-actions .full-span {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-family: 'Caveat', cursive;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--wood-medium);
+        }
+
+        select, input[type="text"], button {
+            padding: 0.6rem 0.85rem;
+            border: 2px solid var(--border-binder);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            background: #fffdf9;
+            color: var(--text-main);
+            outline: none;
+            width: 100%;
+        }
+
+        select:focus, input[type="text"]:focus, button:focus {
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 8px rgba(197, 155, 39, 0.25);
+        }
+
+        button {
+            background: linear-gradient(135deg, var(--accent-gold), #9f7514);
+            color: #fff;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        #status-badge {
+            font-family: 'Caveat', cursive;
+            font-size: 1.15rem;
+            color: #725a41;
+            text-align: center;
+        }
+
+        .tabs-nav {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            padding: 8px 10px;
+            background: #2b1d12;
+            border-top: 1px solid var(--border-binder);
+            border-bottom: 1px solid var(--border-binder);
+        }
+
+        .tab-btn {
+            background: #3b271b;
+            border-radius: 10px;
+            padding: 0.65rem 0.5rem;
+            font-family: 'Caveat', cursive;
+            font-size: 1.15rem;
+            color: #d6ccb1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tab-btn.active {
+            background: var(--container-bg);
+            color: var(--wood-dark);
+            font-weight: 700;
+            border-top: 3px solid var(--accent-gold);
+        }
+
+        .workspace {
+            flex: 1;
+            width: 100%;
+            padding: 1rem;
+            display: none;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .workspace.active {
+            display: flex;
+        }
+
+        .section-header-card {
+            background: var(--container-bg);
+            border: 2px solid var(--border-binder);
+            border-radius: var(--radius-box);
+            padding: 1rem;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.65rem;
+        }
+
+        .section-header-card h2 {
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 1.15rem;
+            color: var(--wood-medium);
+        }
+
+        .card-grid, #favorites-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.85rem;
+        }
+
+        .card-slot {
+            aspect-ratio: 2.5 / 3.5;
+            background: #e2d9c8;
+            border: 2px solid var(--border-binder);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-card);
+        }
+
+        .card-slot img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-slot.unowned {
+            background: #f4efe6;
+            border-style: dashed;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .unowned-number-slot {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: 0.95rem;
+            color: #b39b7d;
+            background: rgba(234, 225, 210, 0.4);
+        }
+
+        @keyframes rgbLightning {
+            0% { border-color: #ff0055; box-shadow: 0 0 10px rgba(255, 0, 85, 0.75); }
+            33% { border-color: #00ffcc; box-shadow: 0 0 10px rgba(0, 255, 204, 0.75); }
+            66% { border-color: #7a00ff; box-shadow: 0 0 10px rgba(122, 0, 255, 0.75); }
+            100% { border-color: #ff0055; box-shadow: 0 0 10px rgba(255, 0, 85, 0.75); }
+        }
+
+        .card-slot.special-variant {
+            border: 3px solid #ff0055;
+            animation: rgbLightning 2s linear infinite;
+        }
+
+        .special-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: linear-gradient(135deg, var(--accent-gold), #85610b);
+            color: #fff;
+            font-family: 'Caveat', cursive;
+            font-size: 0.95rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+        }
+
+        .tracker-container {
+            background: var(--container-bg);
+            border: 2px solid var(--border-binder);
+            border-radius: var(--radius-box);
+            padding: 1.25rem;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .tracker-container h2, .tracker-container h3 {
+            font-family: 'Cinzel Decorative', cursive;
+            color: var(--wood-medium);
+        }
+
+        .tracker-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+        }
+
+        .stat-card {
+            background: #fdfaf5;
+            border: 2px solid var(--border-binder);
+            border-radius: 12px;
+            padding: 0.9rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .stat-card h4 {
+            font-family: 'Caveat', cursive;
+            font-size: 1.2rem;
+            color: var(--wood-medium);
+        }
+
+        .stat-card p {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--accent-gold);
+        }
+
+        #set-dropdown-list {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 200px;
+            overflow-y: auto;
+            background: #fffdf9;
+            border: 2px solid var(--border-binder);
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(42, 27, 18, 0.15);
+        }
+    </style>
+</head>
+<body>
+    <!-- Password Protection Overlay -->
+    <div id="auth-overlay" style="position: fixed; inset: 0; background: #111; z-index: 9999; display: flex; justify-content: center; align-items: center; color: #fff;">
+        <div style="background: #222; padding: 28px; border-radius: 12px; text-align: center; width: 90%; max-width: 340px;">
+            <h2>TCG Vault Locked</h2>
+            <p style="color: #aaa; font-size: 14px; margin: 8px 0 18px;">Enter your app password to continue</p>
+            <input type="password" id="app-password-input" placeholder="Enter password" style="padding: 10px; font-size: 16px; border-radius: 6px; border: 1px solid #444; background: #333; color: #fff; width: 100%; margin-bottom: 10px;">
+            <button onclick="verifyPassword()">Unlock</button>
+            <p id="auth-error" style="color: #ff6b6b; font-size: 12px; margin-top: 10px; display: none;">Incorrect password</p>
+        </div>
+    </div>
+
+    <header>
+        <h1>Card Binder</h1>
+    </header>
+
+    <div class="config-panel">
+        <div class="config-group">
+            <label for="Franchise-select">Franchise:</label>
+            <select id="Franchise-select" onchange="handleFranchiseChange()">
+                <option value="">Choose Franchise</option>
+            </select>
+        </div>
+
+        <div class="config-group" style="position: relative;">
+            <label for="SetName-input">Set:</label>
+            <div style="position: relative;">
+                <input type="text" id="SetName-input" placeholder="Type or choose set..." oninput="filterSets()" onfocus="showSetDropdown()" autocomplete="off">
+                <div id="set-dropdown-list"></div>
+            </div>
+        </div>
+
+        <div class="config-actions">
+            <button class="full-span" onclick="refreshMasterData()">🔄 Sync 4 Franchises</button>
+            <button onclick="exportSetCSV()">Export History</button>
+            <button onclick="syncInventoryFromCloud()">Sync Inventory</button>
+            <button class="full-span" onclick="resetCollection()" style="background: linear-gradient(135deg, #a93226, #78281f);">Reset Collection</button>
+        </div>
+
+        <span id="status-badge">Ready</span>
+    </div>
+
+    <div class="tabs-nav">
+        <button class="tab-btn active" data-tab="packer" onclick="switchTab('packer', this)">📦 Pack Opener</button>
+        <button class="tab-btn" data-tab="binder" onclick="switchTab('binder', this)">📖 Journal</button>
+        <button class="tab-btn" data-tab="tracker" onclick="switchTab('tracker', this)">📊 Analytics</button>
+        <button class="tab-btn" data-tab="favorites" onclick="switchTab('favorites', this)">⭐ Favorites</button>
+    </div>
+
+    <div id="packer-workspace" class="workspace active">
+        <div class="section-header-card">
+            <h2>Pack Opener</h2>
+            <button onclick="openPack()">✨ Rip Pack</button>
+        </div>
+        <div class="card-grid" id="pack-stage"></div>
+    </div>
+
+    <div id="binder-workspace" class="workspace">
+        <div class="section-header-card">
+            <h2>Journal</h2>
+            <span id="binder-counter" style="font-family:'Caveat', cursive; font-size:1.3rem; color: var(--wood-medium);">0 / 0 Owned</span>
+        </div>
+        <div class="card-grid" id="binder-grid"></div>
+    </div>
+
+    <div id="tracker-workspace" class="workspace">
+        <div class="tracker-container">
+            <h2>Analytics</h2>
+            <div class="tracker-stats-grid" id="tracker-stats">
+                <div class="stat-card">
+                    <h4>Set Completion</h4>
+                    <p id="stat-total-progress">0 / 0 (0%)</p>
+                </div>
+            </div>
+            <div id="breakdown-details" style="display: flex; flex-direction: column; gap: 1rem;"></div>
+        </div>
+    </div>
+
+    <div id="favorites-workspace" class="workspace">
+        <div class="section-header-card">
+            <h2>Hall of Fame</h2>
+            <div class="stat-card" style="width: 100%;">
+                <h4>Total Favorites</h4>
+                <p id="favorites-count-display">0 Cards</p>
+            </div>
+            <label for="favorites-franchise-filter">Filter Franchise:</label>
+            <select id="favorites-franchise-filter" onchange="renderFavorites()">
+                <option value="">All Franchises</option>
+            </select>
+        </div>
+        <div id="favorites-grid"></div>
+    </div>
+
+    <script>
+        const ALLOWED_FRANCHISES = ["pokemon", "lorcana", "onepiece", "mtg.min"];
+        const STORAGE_KEYS = {
+            inventory: "tcg_mobile_inventory",
+            lastSynced: "tcg_mobile_last_synced",
+            favorites: "tcg_mobile_favorites",
+            auth: "tcg_mobile_authenticated"
+        };
+
+        let masterData = [];
+        let inventory = JSON.parse(localStorage.getItem(STORAGE_KEYS.inventory) || "{}");
+        let favoritesInventory = JSON.parse(localStorage.getItem(STORAGE_KEYS.favorites) || "{}");
+        let lastSyncedInventory = JSON.parse(localStorage.getItem(STORAGE_KEYS.lastSynced) || "{}");
+        let selectedSetName = "";
+
+        const dbName = "TCGMobileSimDB";
+        const storeName = "masterMetadata";
+
+        function openIDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(dbName, 1);
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => resolve(request.result);
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains(storeName)) {
+                        db.createObjectStore(storeName);
+                    }
+                };
+            });
+        }
+
+        async function saveMasterDataToIDB(data) {
+            const db = await openIDB();
+            const tx = db.transaction(storeName, "readwrite");
+            tx.objectStore(storeName).put(data, "currentMasterData");
+            return new Promise((resolve, reject) => {
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function loadMasterDataFromIDB() {
+            const db = await openIDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, "readonly");
+                const request = tx.objectStore(storeName).get("currentMasterData");
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        window.addEventListener("DOMContentLoaded", async () => {
+            if (localStorage.getItem(STORAGE_KEYS.auth) === "true") {
+                const overlay = document.getElementById("auth-overlay");
+                if (overlay) overlay.style.display = "none";
+            }
+
+            updateStatus("Checking local archives...");
+            try {
+                const cachedData = await loadMasterDataFromIDB();
+                if (cachedData && cachedData.length > 0) {
+                    masterData = cachedData;
+                    populateFranchises();
+                    updateStatus("Mobile archives loaded!");
+                } else {
+                    await refreshMasterData();
+                }
+            } catch (err) {
+                console.error("Cache load error:", err);
+                await refreshMasterData();
+            }
+        });
+
+        async function refreshMasterData() {
+            updateStatus("Syncing Pokemon, Lorcana, One Piece & MTG...");
+            try {
+                const fileNames = [
+                    "pokemon.json",
+                    "lorcana.json",
+                    "onepiece.json",
+                    "mtg.min.json"
+                ];
+                const baseUrl = "https://raw.githubusercontent.com/harishraghavan9293-dot/TCG-Sim/refs/heads/main/";
+
+                const allDatasets = await Promise.all(
+                    fileNames.map(fileName =>
+                        fetch(baseUrl + fileName).then(res => {
+                            if (!res.ok) throw new Error(`Failed to load ${fileName}`);
+                            return res.json();
+                        }).then(data => data.rows || [])
+                    )
+                );
+
+                masterData = allDatasets.flat().filter(item =>
+                    ALLOWED_FRANCHISES.includes(String(item.Franchise || "").toLowerCase())
+                );
+
+                await saveMasterDataToIDB(masterData);
+                populateFranchises();
+                updateStatus("4 franchises synced!");
+            } catch (err) {
+                console.error("GitHub fetch failed:", err);
+                updateStatus("Sync failed. Check connection.");
+            }
+        }
+
+        function populateFranchises() {
+            const franchiseSelect = document.getElementById("Franchise-select");
+            const franchises = [...new Set(masterData.map(item => item.Franchise))].filter(Boolean);
+
+            franchiseSelect.innerHTML = '<option value="">-- Choose Franchise --</option>';
+            franchises.forEach(f => {
+                const opt = document.createElement("option");
+                opt.value = f;
+                opt.textContent = f;
+                franchiseSelect.appendChild(opt);
+            });
+        }
+
+        function handleFranchiseChange() {
+            const selectedFranchise = document.getElementById("Franchise-select").value;
+            const setInput = document.getElementById("SetName-input");
+
+            if (setInput) setInput.value = "";
+            selectedSetName = "";
+            hideSetDropdown();
+
+            if (!selectedFranchise) return;
+            renderBinder();
+            renderTracker();
+        }
+
+        function getAvailableSets() {
+            const selectedFranchise = document.getElementById("Franchise-select").value;
+            const source = selectedFranchise
+                ? masterData.filter(i => i.Franchise === selectedFranchise)
+                : masterData;
+            return [...new Set(source.map(i => i.SetName))].filter(Boolean);
+        }
+
+        function showSetDropdown() {
+            const dropdown = document.getElementById("set-dropdown-list");
+            const inputEl = document.getElementById("SetName-input");
+            if (!dropdown || !inputEl) return;
+
+            const query = inputEl.value.toLowerCase();
+            const filtered = getAvailableSets().filter(s => s.toLowerCase().includes(query));
+
+            if (filtered.length === 0) {
+                dropdown.style.display = "none";
+                return;
+            }
+
+            dropdown.innerHTML = "";
+            filtered.forEach(s => {
+                const item = document.createElement("div");
+                item.textContent = s;
+                item.style.padding = "9px 12px";
+                item.style.cursor = "pointer";
+                item.style.borderBottom = "1px solid #f0e6d2";
+                item.onmousedown = (e) => {
+                    e.preventDefault();
+                    selectSet(s);
+                };
+                dropdown.appendChild(item);
+            });
+
+            dropdown.style.display = "block";
+        }
+
+        function hideSetDropdown() {
+            setTimeout(() => {
+                const dropdown = document.getElementById("set-dropdown-list");
+                if (dropdown) dropdown.style.display = "none";
+            }, 150);
+        }
+
+        function filterSets() {
+            showSetDropdown();
+        }
+
+        function selectSet(setName) {
+            const inputEl = document.getElementById("SetName-input");
+            if (inputEl) inputEl.value = setName;
+            selectedSetName = setName;
+            hideSetDropdown();
+            renderBinder();
+            renderTracker();
+        }
+
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest("#SetName-input") && !e.target.closest("#set-dropdown-list")) {
+                hideSetDropdown();
+            }
+        });
+
+        function switchTab(tabId, btnEl) {
+            document.querySelectorAll(".workspace").forEach(w => w.classList.remove("active"));
+            document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+
+            document.getElementById(`${tabId}-workspace`).classList.add("active");
+            if (btnEl) btnEl.classList.add("active");
+
+            if (tabId === "binder") renderBinder();
+            if (tabId === "tracker") renderTracker();
+            if (tabId === "favorites") renderFavorites();
+        }
+
+        function getCardKey(card) {
+            return `${card.Franchise || ""}__${card.SetName || ""}__${card.CardNumber || ""}__${card.Variant || "Normal"}`;
+        }
+
+        function getRarityTier(rarityStr) {
+            if (!rarityStr) return "common";
+            const r = rarityStr.toLowerCase();
+            if (
+                r.includes("sec") || r.includes("secret") || r.includes("sp") || r.includes("alt") ||
+                r.includes("alternate") || r.includes("variant") || r.includes("ssr") || r.includes("ur") ||
+                r.includes("enchanted") || r.includes("sir") || r.includes("sar") || r.includes("mythic")
+            ) {
+                return "ultra";
+            }
+            if (r.includes("rare") || r.includes("holo") || r.includes("leader")) {
+                return "rare";
+            }
+            if (r.includes("uncommon") || r.includes("uc")) {
+                return "uncommon";
+            }
+            return "common";
+        }
+
+        function createCardSlotElement(card, isOwned = true, isNew = false, showHeart = false) {
+            const isSpecialVariant = card.Variant === "Variant";
+            const slot = document.createElement("div");
+            slot.className = `card-slot ${isOwned ? "" : "unowned"} ${isSpecialVariant ? "special-variant" : ""}`;
+
+            let badgesHtml = "";
+            if (isSpecialVariant && isOwned) {
+                badgesHtml += `<div class="special-badge" style="top:8px; left:auto; right:8px;">V</div>`;
+            }
+            if (isNew) {
+                badgesHtml += `<div class="special-badge" style="background: linear-gradient(135deg, #27ae60, #1e8449);">N!</div>`;
+            }
+
+            let heartHtml = "";
+            if (showHeart) {
+                const key = getCardKey(card);
+                const isFav = favoritesInventory[key] ? "❤️" : "🤍";
+                heartHtml = `
+                    <button onclick="toggleFavorite(${JSON.stringify(card).replace(/"/g, "&quot;")}, event)"
+                        style="position:absolute; bottom:6px; right:6px; width:30px; height:30px; padding:0; border-radius:50%; background:rgba(255,255,255,0.9); font-size:14px; z-index:5;">
+                        ${isFav}
+                    </button>`;
+            }
+
+            if (isOwned) {
+                slot.innerHTML = `
+                    <img src="${card.ImageURL || ""}" alt="Card" loading="lazy" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'140\\'><rect width=\\'100%\\' height=\\'100%\\' fill=\\'%23e2d9c8\\'/><text x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' font-size=\\'11\\' font-family=\\'serif\\' fill=\\'%23725a41\\'>No Image</text></svg>'">
+                    ${badgesHtml}
+                    ${heartHtml}
+                `;
+            } else {
+                slot.innerHTML = `
+                    <div class="unowned-number-slot"><span>#${card.CardNumber || "??"}</span></div>
+                    ${heartHtml}
+                `;
+            }
+
+            return slot;
+        }
+
+        function openPack() {
+            const selectedFranchise = document.getElementById("Franchise-select").value;
+            const selectedSet = selectedSetName;
+            const stage = document.getElementById("pack-stage");
+
+            if (!selectedFranchise || !selectedSet) {
+                alert("Please select a franchise and an expansion set first!");
+                return;
+            }
+
+            const setCards = masterData.filter(i => i.Franchise === selectedFranchise && i.SetName === selectedSet);
+            if (setCards.length === 0) {
+                alert("No cards found for this set.");
+                return;
+            }
+
+            const tiers = { common: [], uncommon: [], rare: [], ultra: [] };
+            setCards.forEach(card => tiers[getRarityTier(card.Rarity)].push(card));
+
+            function drawFromTier(tierKeys) {
+                for (const k of tierKeys) {
+                    if (tiers[k] && tiers[k].length > 0) {
+                        return tiers[k][Math.floor(Math.random() * tiers[k].length)];
+                    }
+                }
+                return setCards[Math.floor(Math.random() * setCards.length)];
+            }
+
+            stage.innerHTML = "";
+            const slotBlueprint = ["common", "common", "common", "common", "common", "common", "uncommon", "uncommon", "rare", "ultra"];
+
+            slotBlueprint.forEach(targetTier => {
+                let card;
+                if (targetTier === "ultra") {
+                    card = (Math.random() < 0.12 && tiers.ultra.length)
+                        ? drawFromTier(["ultra"])
+                        : drawFromTier(["rare", "uncommon", "common"]);
+                } else if (targetTier === "rare") {
+                    card = (Math.random() < 0.05 && tiers.ultra.length)
+                        ? drawFromTier(["ultra"])
+                        : drawFromTier(["rare", "uncommon", "common"]);
+                } else {
+                    card = drawFromTier([targetTier, "rare", "uncommon", "common"]);
+                }
+
+                const key = getCardKey(card);
+                const currentQty = inventory[key] || 0;
+                const isNewPull = currentQty === 0;
+                inventory[key] = currentQty + 1;
+
+                stage.appendChild(createCardSlotElement(card, true, isNewPull));
+            });
+
+            localStorage.setItem(STORAGE_KEYS.inventory, JSON.stringify(inventory));
+            updateStatus("Pack opened successfully!");
+        }
+
+        function renderBinder() {
+            const selectedFranchise = document.getElementById("Franchise-select").value;
+            const selectedSet = selectedSetName;
+            const grid = document.getElementById("binder-grid");
+            grid.innerHTML = "";
+
+            if (!selectedFranchise || !selectedSet) {
+                grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding: 3rem; font-family:\'Caveat\', cursive; font-size:1.4rem; color: #8a735c;">Select a franchise and set to view your journal.</div>';
+                document.getElementById("binder-counter").textContent = "0 / 0 Owned";
+                return;
+            }
+
+            const setCards = masterData.filter(i => i.Franchise === selectedFranchise && i.SetName === selectedSet);
+            let ownedCount = 0;
+
+            setCards.forEach(card => {
+                const isOwned = (inventory[getCardKey(card)] || 0) > 0;
+                if (isOwned) ownedCount++;
+                grid.appendChild(createCardSlotElement(card, isOwned, false, true));
+            });
+
+            document.getElementById("binder-counter").textContent = `${ownedCount} / ${setCards.length} Unique Cards Owned`;
+        }
+
+        function renderTracker() {
+            const selectedFranchise = document.getElementById("Franchise-select").value;
+            const selectedSet = selectedSetName;
+            const statsContainer = document.getElementById("tracker-stats");
+            const breakdownContainer = document.getElementById("breakdown-details");
+
+            statsContainer.innerHTML = "";
+            breakdownContainer.innerHTML = "";
+
+            if (!selectedFranchise || !selectedSet) {
+                statsContainer.innerHTML = '<div class="stat-card"><h4>Select a set</h4><p>-</p></div>';
+                return;
+            }
+
+            const setCards = masterData.filter(i => i.Franchise === selectedFranchise && i.SetName === selectedSet);
+            const totalOwned = setCards.filter(card => (inventory[getCardKey(card)] || 0) > 0).length;
+            const overallPct = setCards.length ? ((totalOwned / setCards.length) * 100).toFixed(1) : 0;
+
+            statsContainer.innerHTML = `
+                <div class="stat-card" style="grid-column: 1 / -1;">
+                    <h4>Overall Set Completion</h4>
+                    <p>${totalOwned} / ${setCards.length} (${overallPct}%)</p>
+                </div>
+            `;
+
+            const groupBreakdown = (field, label) => {
+                const map = {};
+                setCards.forEach(card => {
+                    const val = card[field] || "Normal";
+                    if (!map[val]) map[val] = { total: 0, owned: 0 };
+                    map[val].total++;
+                    if ((inventory[getCardKey(card)] || 0) > 0) map[val].owned++;
+                });
+
+                let html = `<h3>${label}</h3><div class="tracker-stats-grid">`;
+                for (const [k, v] of Object.entries(map)) {
+                    const pct = v.total ? ((v.owned / v.total) * 100).toFixed(1) : 0;
+                    html += `<div class="stat-card"><h4>${k}</h4><p>${v.owned} / ${v.total} (${pct}%)</p></div>`;
+                }
+                return html + "</div>";
+            };
+
+            breakdownContainer.innerHTML =
+                groupBreakdown("Variant", "Variant Breakdown") +
+                groupBreakdown("Rarity", "Rarity Breakdown");
+        }
+
+        function updateStatus(text) {
+            document.getElementById("status-badge").textContent = text;
+        }
+
+        function resetCollection() {
+            if (!confirm("Wipe your local mobile collection inventory?")) return;
+            inventory = {};
+            localStorage.removeItem(STORAGE_KEYS.inventory);
+            updateStatus("Collection has been reset.");
+            renderBinder();
+            renderTracker();
+        }
+
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzOvhDOG4uFn_YLRWJKAIQ7b-ykat2E8EhmUVNlrR4VJIE3rYqz3E7QiqiReChu-mVx/exec";
+        const BACKEND_TOKEN = "Backend_Token";
+        const APP_PASSWORD = "TCG_1993";
+
+        function verifyPassword() {
+            const inputVal = document.getElementById("app-password-input").value;
+            if (inputVal === APP_PASSWORD) {
+                localStorage.setItem(STORAGE_KEYS.auth, "true");
+                document.getElementById("auth-overlay").style.display = "none";
+            } else {
+                document.getElementById("auth-error").style.display = "block";
+                document.getElementById("app-password-input").value = "";
+            }
+        }
+
+        async function exportSetCSV() {
+            const fullInventoryCards = masterData.filter(card => (inventory[getCardKey(card)] || 0) > 0);
+            if (!fullInventoryCards.length) {
+                alert("No cards in inventory to export.");
+                return;
+            }
+
+            const payloadCards = fullInventoryCards.map(card => ({
+                Franchise: card.Franchise || "",
+                SetName: card.SetName || "",
+                CardName: card.CardName || card.Name || "",
+                CardID: card.CardNumber || "",
+                Rarity: card.Rarity || "",
+                Variant: card.Variant || "Normal",
+                Quantity: inventory[getCardKey(card)] || 1
+            }));
+
+            try {
+                updateStatus("Syncing full inventory to Google Sheet...");
+                await fetch(SCRIPT_URL, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ token: BACKEND_TOKEN, cards: payloadCards })
+                });
+                lastSyncedInventory = JSON.parse(JSON.stringify(inventory));
+                localStorage.setItem(STORAGE_KEYS.lastSynced, JSON.stringify(lastSyncedInventory));
+                updateStatus("Full inventory synced to Google Sheet!");
+            } catch (error) {
+                console.error("Cloud sync failed:", error);
+                updateStatus("Google Sheet sync failed.");
+            }
+        }
+
+        async function syncInventoryFromCloud() {
+            try {
+                updateStatus("Pulling inventory from Google Sheet...");
+                const response = await fetch(`${SCRIPT_URL}?token=${BACKEND_TOKEN}`);
+                const cloudCards = await response.json();
+
+                if (Array.isArray(cloudCards) && cloudCards.length > 0) {
+                    inventory = {};
+                    cloudCards.forEach(card => {
+                        const key = getCardKey({
+                            Franchise: card.Franchise,
+                            SetName: card.SetName,
+                            CardNumber: card.CardID,
+                            Variant: card.Variant
+                        });
+                        inventory[key] = card.Quantity;
+                    });
+
+                    localStorage.setItem(STORAGE_KEYS.inventory, JSON.stringify(inventory));
+                    lastSyncedInventory = JSON.parse(JSON.stringify(inventory));
+                    localStorage.setItem(STORAGE_KEYS.lastSynced, JSON.stringify(lastSyncedInventory));
+                    updateStatus("Inventory synced from Google Sheet!");
+                    renderBinder();
+                    renderTracker();
+                } else {
+                    updateStatus("Cloud inventory is empty or unauthorized.");
+                }
+            } catch (error) {
+                console.error("Failed to sync from cloud:", error);
+                updateStatus("Sync from cloud failed.");
+            }
+        }
+
+        function toggleFavorite(card, event) {
+            if (event) event.stopPropagation();
+            const key = getCardKey(card);
+            if (favoritesInventory[key]) delete favoritesInventory[key];
+            else favoritesInventory[key] = true;
+
+            localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(favoritesInventory));
+            renderBinder();
+            renderFavorites();
+        }
+
+        function populateFavoritesFilter() {
+            const filterSelect = document.getElementById("favorites-franchise-filter");
+            if (!filterSelect) return;
+
+            const favoritedCards = masterData.filter(card => favoritesInventory[getCardKey(card)]);
+            const franchises = [...new Set(favoritedCards.map(i => i.Franchise))].filter(Boolean);
+            const currentSelection = filterSelect.value;
+
+            filterSelect.innerHTML = '<option value="">All Franchises</option>';
+            franchises.forEach(f => {
+                const opt = document.createElement("option");
+                opt.value = f;
+                opt.textContent = f;
+                filterSelect.appendChild(opt);
+            });
+            filterSelect.value = franchises.includes(currentSelection) ? currentSelection : "";
+        }
+
+        function renderFavorites() {
+            populateFavoritesFilter();
+            const grid = document.getElementById("favorites-grid");
+            const countDisplay = document.getElementById("favorites-count-display");
+            const selectedFranchiseFilter = document.getElementById("favorites-franchise-filter")?.value || "";
+
+            if (!grid) return;
+            grid.innerHTML = "";
+
+            let favoritedCards = masterData.filter(card => favoritesInventory[getCardKey(card)]);
+            if (selectedFranchiseFilter) {
+                favoritedCards = favoritedCards.filter(card => card.Franchise === selectedFranchiseFilter);
+            }
+
+            if (countDisplay) countDisplay.textContent = `${favoritedCards.length} Favorited Cards`;
+
+            if (!favoritedCards.length) {
+                grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding: 3rem; font-family:\'Caveat\', cursive; font-size:1.4rem; color: #8a735c;">No favorite cards found. Heart cards in your Journal tab!</div>';
+                return;
+            }
+
+            favoritedCards.forEach(card => grid.appendChild(createCardSlotElement(card, true, false, true)));
+        }
+    </script>
+</body>
+</html>
