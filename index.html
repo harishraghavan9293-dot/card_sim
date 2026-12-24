@@ -160,33 +160,58 @@
             text-align: center;
         }
 
-        .tabs-nav {
+        .view-drawer {
+            background: #2b1d12;
+            border-top: 1px solid var(--border-binder);
+            border-bottom: 2px solid var(--accent-gold);
+            padding: 6px 8px;
+        }
+
+        .view-drawer-summary {
+            list-style: none;
+            cursor: pointer;
+            min-height: 44px;
+            padding: 0 10px;
+            border-radius: 10px;
+            background: var(--container-bg);
+            color: var(--wood-dark);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: 'Caveat', cursive;
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .view-drawer-summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .view-drawer-hint {
+            font-size: 1rem;
+            color: var(--wood-medium);
+        }
+
+        .view-drawer-options {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             gap: 6px;
-            padding: 6px 8px;
-            background: #2b1d12;
-            border-top: 1px solid var(--border-binder);
-            border-bottom: 1px solid var(--border-binder);
+            margin-top: 8px;
         }
 
-        .tab-btn {
-            min-height: 48px;
+        .view-option {
+            min-height: 42px;
+            padding: 0.45rem 0.6rem;
+            border-radius: 8px;
             background: #3b271b;
-            border-radius: 10px;
-            padding: 0.7rem 0.55rem;
-            font-family: 'Caveat', cursive;
-            font-size: 1.25rem;
             color: #d6ccb1;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            font-family: 'Caveat', cursive;
+            font-size: 1.15rem;
         }
 
-        .tab-btn.active {
+        .view-option.active {
             background: var(--container-bg);
             color: var(--wood-dark);
-            font-weight: 700;
             border-top: 3px solid var(--accent-gold);
         }
 
@@ -404,12 +429,18 @@
         <span id="status-badge">Ready</span>
     </div>
 
-    <div class="tabs-nav">
-        <button class="tab-btn active" data-tab="packer" onclick="switchTab('packer', this)">📦 Pack Opener</button>
-        <button class="tab-btn" data-tab="binder" onclick="switchTab('binder', this)">📖 Journal</button>
-        <button class="tab-btn" data-tab="tracker" onclick="switchTab('tracker', this)">📊 Analytics</button>
-        <button class="tab-btn" data-tab="favorites" onclick="switchTab('favorites', this)">⭐ Favorites</button>
-    </div>
+    <details class="view-drawer">
+        <summary class="view-drawer-summary">
+            <span id="active-view-label">📦 Pack Opener</span>
+            <span class="view-drawer-hint">Switch view ▾</span>
+        </summary>
+        <div class="view-drawer-options">
+            <button type="button" class="view-option active" data-tab="packer" onclick="selectView('packer')">📦 Pack Opener</button>
+            <button type="button" class="view-option" data-tab="binder" onclick="selectView('binder')">📖 Journal</button>
+            <button type="button" class="view-option" data-tab="tracker" onclick="selectView('tracker')">📊 Analytics</button>
+            <button type="button" class="view-option" data-tab="favorites" onclick="selectView('favorites')">⭐ Favorites</button>
+        </div>
+    </details>
 
     <div id="packer-workspace" class="workspace active">
         <div class="section-header-card">
@@ -652,12 +683,29 @@
             }
         });
 
-        function switchTab(tabId, btnEl) {
-            document.querySelectorAll(".workspace").forEach(w => w.classList.remove("active"));
-            document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        const VIEW_LABELS = {
+            packer: "📦 Pack Opener",
+            binder: "📖 Journal",
+            tracker: "📊 Analytics",
+            favorites: "⭐ Hall of Fame"
+        };
 
+        function selectView(tabId) {
+            switchTab(tabId);
+            const drawer = document.querySelector(".view-drawer");
+            if (drawer) drawer.open = false;
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll(".workspace").forEach(w => w.classList.remove("active"));
             document.getElementById(`${tabId}-workspace`).classList.add("active");
-            if (btnEl) btnEl.classList.add("active");
+
+            document.querySelectorAll(".view-option").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.tab === tabId);
+            });
+
+            const labelEl = document.getElementById("active-view-label");
+            if (labelEl) labelEl.textContent = VIEW_LABELS[tabId] || "📦 Pack Opener";
 
             if (tabId === "binder") renderBinder();
             if (tabId === "tracker") renderTracker();
@@ -760,7 +808,7 @@ function getRarityTier(rarityStr) {
                 const key = getCardKey(card);
                 const isFav = favoritesInventory[key] ? "❤️" : "🤍";
                 heartHtml = `
-                    <button onclick="toggleFavorite(${JSON.stringify(card).replace(/"/g, "&quot;")}, event)"
+                    <button type="button" data-card-key="${encodeURIComponent(key)}" onclick="toggleFavoriteByKey(this.dataset.cardKey, event)"
                         style="position:absolute; bottom:6px; right:6px; width:30px; height:30px; padding:0; border-radius:50%; background:rgba(255,255,255,0.9); font-size:14px; z-index:5;">
                         ${isFav}
                     </button>`;
@@ -1057,6 +1105,16 @@ function getRarityTier(rarityStr) {
 
             favoritedCards.forEach(card => grid.appendChild(createCardSlotElement(card, true, false, true)));
         }
+		function toggleFavoriteByKey(encodedKey, event) {
+    if (event) event.stopPropagation();
+    const key = decodeURIComponent(encodedKey);
+    if (favoritesInventory[key]) delete favoritesInventory[key];
+    else favoritesInventory[key] = true;
+
+    localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(favoritesInventory));
+    renderBinder();
+    renderFavorites();
+}
     </script>
 </body>
 </html>
