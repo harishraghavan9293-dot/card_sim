@@ -888,12 +888,9 @@ function getRarityTier(rarityStr) {
             slot.className = `card-slot ${isOwned ? "" : "unowned"} ${isSpecialVariant ? "special-variant" : ""}`;
 
             let badgesHtml = "";
-            if (isSpecialVariant && isOwned) {
-                badgesHtml += `<div class="special-badge" style="top:8px; left:auto; right:8px;">V</div>`;
-            }
             if (isNew) {
-                badgesHtml += `<div class="special-badge" style="background: linear-gradient(135deg, #27ae60, #1e8449);">N!</div>`;
-            }
+				badgesHtml += `<div class="special-badge" style="top:8px; left:auto; right:8px; background: linear-gradient(135deg, #27ae60, #1e8449);">N</div>`;
+			}
 
             const key = getCardKey(card);
             let heartHtml = "";
