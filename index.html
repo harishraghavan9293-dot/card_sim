@@ -579,7 +579,7 @@
     </div>
 
     <script>
-        const ALLOWED_FRANCHISES = ["pokemon", "lorcana", "onepiece", "mtg"];
+        const ALLOWED_FRANCHISES = ["pokemon", "lorcana", "onepiece", "mtg", "Altered", "CookieRun Braverse", "Elestrals", "Riftbound", "Shadowverse Evolve"];
         const STORAGE_KEYS = {
             inventory: "tcg_mobile_inventory",
             lastSynced: "tcg_mobile_last_synced",
@@ -653,13 +653,18 @@
         });
 
         async function refreshMasterData() {
-            updateStatus("Syncing Pokemon, Lorcana, One Piece & MTG...");
+            updateStatus("Syncing Pokemon, Lorcana, Altered, CookieRun Braverse, Elestrals, Riftbound, Shadowverse Evolve, One Piece & MTG...");
             try {
                 const fileNames = [
                     "pokemon.json",
                     "lorcana.json",
                     "onepiece.json",
-                    "mtg.min.json"
+                    "mtg.min.json",
+					"Altered.json",
+					"CookieRun Braverse.json",
+					"Elestrals.json",
+					"Riftbound.json",
+					"Shadowverse Evolve.json"
                 ];
                 const baseUrl = "https://raw.githubusercontent.com/harishraghavan9293-dot/card_sim/refs/heads/main/";
 
@@ -815,43 +820,46 @@
     };
 
     // Ultra / Chase / Mythic / Secret / Alt / Crown / Enchanted / Leader
-    add("ultra", [
-        "ace", "ace spec rare", "alt art", "amazing rare", "ar", "art rare",
-        "chr", "classic collection", "crown", "crown rare", "csr",
-        "enchanted", "enchantée", "full art trainer", "hr", "hyper rare",
-        "iconic", "iconica", "iconique", "ikonisch", "illustration rare",
-        "im", "leader", "leader (alt)", "legend", "légendaire", "legendär",
-        "legendary", "leggendaria", "mega hyper rare", "mega ultra rare",
-        "mythic", "promo (alt)", "rrr", "sar", "secret rare",
-        "secret rare (alt)", "shiny holo rare", "shiny ultra rare",
-        "special", "special art rare", "special illustration rare",
-        "ssr", "super rare (alt)", "treasure rare", "ultra rare", "ur",
-        "verzaubert", "one star", "two star", "three star",
-        "one shiny", "two shiny"
-    ]);
+add("ultra", [
+    "ace", "ace spec rare", "alt art", "amazing rare", "anniversary", "ar", "art rare",
+    "chr", "classic collection", "crown", "crown rare", "csr",
+    "enchanted", "enchantée", "exalted", "extra rare", "full art trainer",
+    "genesis extra rare", "gold", "hr", "hyper rare",
+    "iconic", "iconica", "iconique", "ikonisch", "illustration rare",
+    "im", "leader", "leader (alt)", "legend", "légendaire", "legendär",
+    "legendary", "leggendaria", "mega hyper rare", "mega ultra rare",
+    "mythic", "premium", "promo (alt)", "rrr", "sar", "secret rare",
+    "secret rare (alt)", "secret super rare", "secret ultra rare",
+    "shiny holo rare", "shiny ultra rare", "showcase",
+    "special", "special art rare", "special illustration rare",
+    "sr", "ssr", "super legendary", "super rare", "super rare (alt)",
+    "super special", "treasure rare", "ultimate", "ultra rare", "ur",
+    "verzaubert", "one star", "two star", "three star",
+    "one shiny", "two shiny"
+]);
 
-    // Rare / Holo / Double Rare / Super Rare / V-era
-    add("rare", [
-        "double rare", "epic", "epica", "épique", "episch",
-        "holo rare", "holo rare v", "holo rare vmax", "holo rare vstar",
-        "r", "radiant rare", "rara", "rare", "rare (alt)", "rare holo",
-        "rare holo lv.x", "rare prime", "rr", "s", "selten",
-        "shiny rare", "shiny rare v", "shiny rare vmax", "sr",
-        "super rara", "super rare", "très rare", "four diamond"
-    ]);
+// Rare / Holo / Double Rare / V-era
+add("rare", [
+    "double rare", "epic", "epica", "épique", "episch",
+    "holo rare", "holo rare v", "holo rare vmax", "holo rare vstar",
+    "r", "radiant rare", "rara", "rare", "rare (alt)", "rare holo",
+    "rare holo lv.x", "rare prime", "rr", "s", "selten",
+    "shiny rare", "shiny rare v", "shiny rare vmax", "silver",
+    "super rara", "très rare", "four diamond"
+]);
 
-    // Uncommon / Mid-tier / Promos / Bonus
-    add("uncommon", [
-        "bonus", "inhabituelle", "non comune", "pr", "promo",
-        "three diamond", "two diamond", "u", "uncommon",
-        "uncommon (alt)", "ungewöhnlich"
-    ]);
+// Uncommon / Mid-tier / Promos / Bonus
+add("uncommon", [
+    "bonus", "bronze", "inhabituelle", "non comune", "pr", "promo",
+    "promotion", "three diamond", "two diamond", "u", "uc", "uncommon",
+    "uncommon (alt)", "ungewöhnlich"
+]);
 
-    // Common / Base
-    add("common", [
-        "a", "c", "common", "common (alt)", "commune", "comune",
-        "gewöhnlich", "k", "no rarity", "one diamond"
-    ]);
+// Common / Base
+add("common", [
+    "a", "c", "common", "common (alt)", "commune", "comune",
+    "gewöhnlich", "k", "n/a", "no rarity", "none", "one diamond"
+]);
 
     return map;
 })();
