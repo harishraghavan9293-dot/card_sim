@@ -600,23 +600,37 @@
     </div>
 
     <div id="favorites-workspace" class="workspace">
-        <div class="section-header-card">
+    <div class="tracker-container" style="gap: 0.6rem;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
             <h2>Shrine</h2>
-            <div class="stat-card" style="width: 100%;">
-                <h4></h4>
-                <p id="favorites-count-display">0 Cards</p>
-            </div>
-            <label for="favorites-franchise-filter">Franchise:</label>
-            <select id="favorites-franchise-filter" onchange="renderFavorites()">
-                <option value="">All Franchises</option>
+            <span id="binder-cap-badge" style="font-family: 'Caveat', cursive; font-size: 1.15rem; color: #725a41;">0 / 6 Binders</span>
+        </div>
+
+        <div class="config-group">
+            <label for="favorites-binder-filter">Binder:</label>
+            <select id="favorites-binder-filter" onchange="renderFavorites()">
+                <option value="__all__">All Binders</option>
             </select>
         </div>
-        <div id="favorites-grid"></div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem;">
+            <button type="button" onclick="createBinderFromTab()" style="padding: 0.45rem 0.4rem; font-size: 0.82rem;">+ New</button>
+            <button type="button" id="rename-binder-btn" onclick="renameSelectedBinder()" style="padding: 0.45rem 0.4rem; font-size: 0.82rem; background: #4e3524;">Rename</button>
+            <button type="button" id="delete-binder-btn" onclick="deleteSelectedBinder()" style="padding: 0.45rem 0.4rem; font-size: 0.82rem; background: linear-gradient(135deg, #a93226, #78281f);">Delete</button>
+        </div>
+
+        <div class="stat-card" style="padding: 0.55rem 0.75rem;">
+            <p id="favorites-count-display" style="font-size: 0.95rem;">0 Cards</p>
+        </div>
     </div>
+
+    <div id="favorites-grid"></div>
+</div>
 	<div id="card-zoom-modal" onclick="handleZoomBackdropClick(event)">
         <div class="card-zoom-sheet" role="dialog" aria-modal="true" aria-labelledby="zoom-card-title">
             <div class="card-zoom-frame" id="zoom-card-frame"></div>
             <div class="card-zoom-meta">
+			<div id="zoom-binder-tags" style="display: flex; flex-wrap: wrap; gap: 0.3rem;"></div>
                 <strong id="zoom-card-title">Card</strong>
                 <span id="zoom-card-sub" style="color: #725a41;"></span>
             </div>
@@ -626,6 +640,30 @@
             </div>
         </div>
     </div>
+	<div id="binder-picker-modal" onclick="handlePickerBackdropClick(event)" style="position: fixed; inset: 0; background: rgba(16, 10, 6, 0.88); z-index: 10001; display: none; align-items: center; justify-content: center; padding: 1rem;">
+    <div class="card-zoom-sheet" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+            <strong id="picker-title" style="font-family: 'Cinzel Decorative', cursive; color: var(--wood-medium);">Save to Binders</strong>
+            <span id="picker-cap-label" style="font-family: 'Caveat', cursive; font-size: 1.15rem; color: #725a41;">0 / 6</span>
+        </div>
+
+        <div id="picker-card-subtitle" style="font-size: 0.85rem; color: #725a41;"></div>
+
+        <div id="picker-binder-list" style="display: flex; flex-direction: column; gap: 0.4rem; max-height: 240px; overflow-y: auto; padding: 0.2rem 0;"></div>
+
+        <div style="display: flex; gap: 0.45rem; align-items: center;">
+            <input type="text" id="picker-new-binder-input" placeholder="New binder name (e.g. Full-Art Trainers)..." maxlength="40" style="padding: 0.45rem 0.65rem; font-size: 0.88rem;">
+            <button type="button" id="picker-create-btn" onclick="createBinderFromPicker()" style="width: auto; padding: 0.45rem 0.75rem; white-space: nowrap;">+ Add</button>
+        </div>
+
+        <div id="picker-error" style="display: none; color: #a93226; font-size: 0.82rem;"></div>
+
+        <div class="card-zoom-actions">
+            <button type="button" onclick="saveBinderPickerSelection()">Save Binders</button>
+            <button type="button" class="close-zoom-btn" onclick="closeBinderPicker()">Cancel</button>
+        </div>
+    </div>
+</div>
 
     <script>
         const ALLOWED_FRANCHISES = ["pokemon", "lorcana", "onepiece", "mtg", "altered", "cookierun braverse", "elestrals", "riftbound", "shadowverse evolve"];
@@ -633,8 +671,196 @@
             inventory: "tcg_mobile_inventory",
             lastSynced: "tcg_mobile_last_synced",
             favorites: "tcg_mobile_favorites",
+			customBinders: "tcg_mobile_custom_binders",
             auth: "tcg_mobile_authenticated"
         };
+		let binderState = {
+    maxBinders: 6, // easy to bump later (e.g. 6 -> 10) or expose as a setting
+    binders: [
+        // { id: "binder_1", name: "Hall of Fame" }
+    ],
+    assignments: {
+        // [cardKey]: ["binder_1", "binder_2"]
+    }
+};
+        let activePickerCardKey = null;
+let pendingPickerSelection = new Set();
+
+function loadBinderState() {
+    const raw = localStorage.getItem(STORAGE_KEYS.customBinders);
+    if (raw) {
+        try {
+            const parsed = JSON.parse(raw);
+            binderState = {
+                maxBinders: Number.isInteger(parsed.maxBinders) && parsed.maxBinders > 0 ? parsed.maxBinders : 6,
+                binders: Array.isArray(parsed.binders) ? parsed.binders : [],
+                assignments: parsed.assignments && typeof parsed.assignments === "object" ? parsed.assignments : {}
+            };
+            return;
+        } catch (err) {
+            console.error("Failed to parse custom binders:", err);
+        }
+    }
+
+    // One-time migration from legacy favoritesInventory
+    const legacyKeys = Object.keys(favoritesInventory || {}).filter(k => favoritesInventory[k]);
+    if (legacyKeys.length > 0) {
+        const defaultId = "binder_default";
+        binderState.binders = [{ id: defaultId, name: "Favorites" }];
+        legacyKeys.forEach(key => {
+            binderState.assignments[key] = [defaultId];
+        });
+    }
+    saveBinderState();
+}
+
+function saveBinderState() {
+    localStorage.setItem(STORAGE_KEYS.customBinders, JSON.stringify(binderState));
+}
+
+function getCardBinderIds(cardKey) {
+    const list = binderState.assignments[cardKey];
+    return Array.isArray(list) ? list : [];
+}
+
+function isCardInAnyBinder(cardKey) {
+    return getCardBinderIds(cardKey).length > 0;
+}
+
+function openBinderPicker(cardKey, event) {
+    if (event) event.stopPropagation();
+
+    activePickerCardKey = decodeURIComponent(cardKey);
+    pendingPickerSelection = new Set(getCardBinderIds(activePickerCardKey));
+
+    const card = masterData.find(item => getCardKey(item) === activePickerCardKey);
+    const subEl = document.getElementById("picker-card-subtitle");
+    const inputEl = document.getElementById("picker-new-binder-input");
+    const errEl = document.getElementById("picker-error");
+
+    if (subEl) {
+        subEl.textContent = card
+            ? `${card.Franchise || ""} · ${card.SetName || ""} · ${card.CardName || card.Name || `#${card.CardNumber || "??"}`}`
+            : activePickerCardKey;
+    }
+    if (inputEl) inputEl.value = "";
+    if (errEl) {
+        errEl.style.display = "none";
+        errEl.textContent = "";
+    }
+
+    renderBinderPickerList();
+    document.getElementById("binder-picker-modal").style.display = "flex";
+}
+
+function renderBinderPickerList() {
+    const listEl = document.getElementById("picker-binder-list");
+    const capEl = document.getElementById("picker-cap-label");
+    const createBtn = document.getElementById("picker-create-btn");
+    if (!listEl) return;
+
+    const count = binderState.binders.length;
+    const cap = binderState.maxBinders;
+    if (capEl) capEl.textContent = `${count} / ${cap}`;
+    if (createBtn) createBtn.disabled = count >= cap;
+
+    if (count === 0) {
+        listEl.innerHTML = '<div style="font-size: 0.88rem; color: #725a41; padding: 0.4rem 0;">No binders yet. Create one below to save this card.</div>';
+        return;
+    }
+
+    listEl.innerHTML = "";
+    binderState.binders.forEach(binder => {
+        const checked = pendingPickerSelection.has(binder.id);
+        const row = document.createElement("label");
+        row.style.cssText = "display:flex; align-items:center; gap:0.55rem; padding:0.45rem 0.6rem; border:1px solid var(--border-binder); border-radius:8px; background:#fffdf9; cursor:pointer; font-family:'Lora', serif; font-size:0.9rem;";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = checked;
+        checkbox.style.width = "auto";
+        checkbox.onchange = () => {
+            if (checkbox.checked) pendingPickerSelection.add(binder.id);
+            else pendingPickerSelection.delete(binder.id);
+        };
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = binder.name;
+
+        row.appendChild(checkbox);
+        row.appendChild(nameSpan);
+        listEl.appendChild(row);
+    });
+}
+
+function createBinderFromPicker() {
+    const inputEl = document.getElementById("picker-new-binder-input");
+    const errEl = document.getElementById("picker-error");
+    const name = (inputEl?.value || "").trim();
+
+    if (binderState.binders.length >= binderState.maxBinders) {
+        if (errEl) {
+            errEl.textContent = `Limit reached (${binderState.maxBinders}/${binderState.maxBinders} binders). Delete one or raise maxBinders in code.`;
+            errEl.style.display = "block";
+        }
+        return;
+    }
+
+    if (!name) {
+        if (errEl) {
+            errEl.textContent = "Enter a binder name first.";
+            errEl.style.display = "block";
+        }
+        return;
+    }
+
+    const id = `binder_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    binderState.binders.push({ id, name });
+    pendingPickerSelection.add(id);
+    saveBinderState();
+
+    if (inputEl) inputEl.value = "";
+    if (errEl) errEl.style.display = "none";
+
+    renderBinderPickerList();
+}
+
+function saveBinderPickerSelection() {
+    if (!activePickerCardKey) return;
+
+    const savedKey = activePickerCardKey;
+    const validIds = new Set(binderState.binders.map(b => b.id));
+    const selected = [...pendingPickerSelection].filter(id => validIds.has(id));
+
+    if (selected.length > 0) {
+        binderState.assignments[savedKey] = selected;
+    } else {
+        delete binderState.assignments[savedKey];
+    }
+
+    saveBinderState();
+    closeBinderPicker();
+
+    renderBinder();
+    if (document.getElementById("favorites-workspace")?.classList.contains("active")) {
+        renderFavorites();
+    }
+    renderZoomBinderTags(savedKey);
+    syncZoomFavButton();
+}
+
+function closeBinderPicker() {
+    const modal = document.getElementById("binder-picker-modal");
+    if (modal) modal.style.display = "none";
+    activePickerCardKey = null;
+    pendingPickerSelection.clear();
+}
+
+function handlePickerBackdropClick(event) {
+    if (event.target.id === "binder-picker-modal") {
+        closeBinderPicker();
+    }
+}
 
         let masterData = [];
         let inventory = JSON.parse(localStorage.getItem(STORAGE_KEYS.inventory) || "{}");
@@ -684,6 +910,7 @@
                 const overlay = document.getElementById("auth-overlay");
                 if (overlay) overlay.style.display = "none";
             }
+			loadBinderState();
 
             updateStatus("Checking local archives...");
             try {
@@ -952,9 +1179,10 @@ function getRarityTier(rarityStr) {
             const key = getCardKey(card);
             let heartHtml = "";
             if (showHeart) {
-                const isFav = favoritesInventory[key] ? "❤️" : "🤍";
+                const assignedCount = getCardBinderIds(key).length;
+                const isFav = assignedCount > 0 ? "❤️" : "🤍";
                 heartHtml = `
-                    <button type="button" data-card-key="${encodeURIComponent(key)}" onclick="toggleFavoriteByKey(this.dataset.cardKey, event)"
+                    <button type="button" data-card-key="${encodeURIComponent(key)}" onclick="openBinderPicker(this.dataset.cardKey, event)"
                         style="position:absolute; bottom:4px; right:4px; width:26px; height:26px; padding:0; border-radius:50%; background:rgba(255,255,255,0.92); font-size:12px; z-index:5;">
                         ${isFav}
                     </button>`;
@@ -974,10 +1202,9 @@ function getRarityTier(rarityStr) {
             }
 
             if (showHeart) {
-                slot.style.cursor = "pointer";
-                slot.addEventListener("click", () => openCardZoom(card, isOwned));
-            }
-
+        slot.style.cursor = "pointer";
+        slot.addEventListener("click", () => openCardZoom(card, isOwned));
+    }
             return slot;
         }
 
@@ -1215,47 +1442,149 @@ function getRarityTier(rarityStr) {
             renderFavorites();
         }
 
-        function populateFavoritesFilter() {
-            const filterSelect = document.getElementById("favorites-franchise-filter");
-            if (!filterSelect) return;
+        function populateBinderFilterDropdown() {
+    const select = document.getElementById("favorites-binder-filter");
+    const capBadge = document.getElementById("binder-cap-badge");
+    const renameBtn = document.getElementById("rename-binder-btn");
+    const deleteBtn = document.getElementById("delete-binder-btn");
+    if (!select) return;
 
-            const favoritedCards = masterData.filter(card => favoritesInventory[getCardKey(card)]);
-            const franchises = [...new Set(favoritedCards.map(i => i.Franchise))].filter(Boolean);
-            const currentSelection = filterSelect.value;
+    const currentVal = select.value || "__all__";
+    const count = binderState.binders.length;
+    if (capBadge) capBadge.textContent = `${count} / ${binderState.maxBinders} Binders`;
 
-            filterSelect.innerHTML = '<option value="">All Franchises</option>';
-            franchises.forEach(f => {
-                const opt = document.createElement("option");
-                opt.value = f;
-                opt.textContent = f;
-                filterSelect.appendChild(opt);
-            });
-            filterSelect.value = franchises.includes(currentSelection) ? currentSelection : "";
-        }
+    select.innerHTML = '<option value="__all__">All Binders</option>';
+    binderState.binders.forEach(binder => {
+        const cardCount = Object.values(binderState.assignments).filter(ids => ids.includes(binder.id)).length;
+        const opt = document.createElement("option");
+        opt.value = binder.id;
+        opt.textContent = `${binder.name} (${cardCount})`;
+        select.appendChild(opt);
+    });
 
-        function renderFavorites() {
-            populateFavoritesFilter();
-            const grid = document.getElementById("favorites-grid");
-            const countDisplay = document.getElementById("favorites-count-display");
-            const selectedFranchiseFilter = document.getElementById("favorites-franchise-filter")?.value || "";
+    const stillExists = binderState.binders.some(b => b.id === currentVal);
+    select.value = stillExists ? currentVal : "__all__";
 
-            if (!grid) return;
-            grid.innerHTML = "";
+    const isSpecificBinder = select.value !== "__all__";
+    if (renameBtn) renameBtn.disabled = !isSpecificBinder;
+    if (deleteBtn) deleteBtn.disabled = !isSpecificBinder;
+}
 
-            let favoritedCards = masterData.filter(card => favoritesInventory[getCardKey(card)]);
-            if (selectedFranchiseFilter) {
-                favoritedCards = favoritedCards.filter(card => card.Franchise === selectedFranchiseFilter);
-            }
+function createBinderFromTab() {
+    if (binderState.binders.length >= binderState.maxBinders) {
+        alert(`Limit reached (${binderState.maxBinders}/${binderState.maxBinders} binders). Delete one or raise maxBinders in code.`);
+        return;
+    }
+    const name = prompt("Enter a name for the new binder (e.g. Artist, Theme, Character):");
+    if (!name || !name.trim()) return;
 
-            if (countDisplay) countDisplay.textContent = `${favoritedCards.length} Favorited Cards`;
+    const id = `binder_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    binderState.binders.push({ id, name: name.trim() });
+    saveBinderState();
 
-            if (!favoritedCards.length) {
-                grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding: 3rem; font-family:\'Caveat\', cursive; font-size:1.4rem; color: #8a735c;">No favorite cards found. Heart cards in your Journal tab!</div>';
-                return;
-            }
+    populateBinderFilterDropdown();
+    const select = document.getElementById("favorites-binder-filter");
+    if (select) select.value = id;
+    renderFavorites();
+}
 
-            favoritedCards.forEach(card => grid.appendChild(createCardSlotElement(card, true, false, true)));
-        }
+function renameSelectedBinder() {
+    const select = document.getElementById("favorites-binder-filter");
+    const binderId = select?.value;
+    if (!binderId || binderId === "__all__") {
+        alert("Select a specific binder first to rename it.");
+        return;
+    }
+    const binder = binderState.binders.find(b => b.id === binderId);
+    if (!binder) return;
+
+    const newName = prompt("Rename binder:", binder.name);
+    if (!newName || !newName.trim()) return;
+
+    binder.name = newName.trim();
+    saveBinderState();
+    renderFavorites();
+    syncZoomFavButton();
+}
+
+function deleteSelectedBinder() {
+    const select = document.getElementById("favorites-binder-filter");
+    const binderId = select?.value;
+    if (!binderId || binderId === "__all__") {
+        alert("Select a specific binder first to delete it.");
+        return;
+    }
+    const binder = binderState.binders.find(b => b.id === binderId);
+    if (!binder) return;
+
+    if (!confirm(`Delete "${binder.name}"? Cards inside will stay in your collection and other binders.`)) return;
+
+    binderState.binders = binderState.binders.filter(b => b.id !== binderId);
+    Object.keys(binderState.assignments).forEach(key => {
+    const current = binderState.assignments[key];
+    if (!Array.isArray(current)) {
+        delete binderState.assignments[key];
+        return;
+    }
+    const filtered = current.filter(id => id !== binderId);
+    if (filtered.length > 0) binderState.assignments[key] = filtered;
+    else delete binderState.assignments[key];
+});
+
+    saveBinderState();
+    if (select) select.value = "__all__";
+    renderFavorites();
+    renderBinder();
+    syncZoomFavButton();
+}
+
+function populateFavoritesFilter(baseCards) {
+    const filterSelect = document.getElementById("favorites-franchise-filter");
+    if (!filterSelect) return;
+
+    const franchises = [...new Set(baseCards.map(i => i.Franchise))].filter(Boolean);
+    const currentSelection = filterSelect.value;
+
+    filterSelect.innerHTML = '<option value="">All Franchises</option>';
+    franchises.forEach(f => {
+        const opt = document.createElement("option");
+        opt.value = f;
+        opt.textContent = f;
+        filterSelect.appendChild(opt);
+    });
+    filterSelect.value = franchises.includes(currentSelection) ? currentSelection : "";
+}
+
+function renderFavorites() {
+    populateBinderFilterDropdown();
+
+    const grid = document.getElementById("favorites-grid");
+    const countDisplay = document.getElementById("favorites-count-display");
+    const selectedBinderId = document.getElementById("favorites-binder-filter")?.value || "__all__";
+
+    if (!grid) return;
+    grid.innerHTML = "";
+
+    let binderCards = masterData.filter(card => {
+        const ids = getCardBinderIds(getCardKey(card));
+        if (selectedBinderId === "__all__") return ids.length > 0;
+        return ids.includes(selectedBinderId);
+    });
+    if (countDisplay) countDisplay.textContent = `${binderCards.length} Cards`;
+
+    if (!binderCards.length) {
+        const msg = selectedBinderId === "__all__"
+            ? "No cards in any binder yet. Heart cards in your Journal tab!"
+            : "This binder is empty. Heart any card from any franchise to add it here!";
+        grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding: 3rem; font-family:'Caveat', cursive; font-size:1.4rem; color: #8a735c;">${msg}</div>`;
+        return;
+    }
+
+    binderCards.forEach(card => {
+        const isOwned = (inventory[getCardKey(card)] || 0) > 0;
+        grid.appendChild(createCardSlotElement(card, isOwned, false, true));
+    });
+}
 		let activeZoomCardKey = null;
 
         function toggleFavoriteByKey(encodedKey, event) {
@@ -1273,11 +1602,37 @@ function getRarityTier(rarityStr) {
         function syncZoomFavButton() {
             const btn = document.getElementById("zoom-fav-btn");
             if (!btn || !activeZoomCardKey) return;
-            const isFav = !!favoritesInventory[activeZoomCardKey];
-            btn.textContent = isFav ? "❤️ Favorited" : "🤍 Favorite";
+            const count = getCardBinderIds(activeZoomCardKey).length;
+            btn.textContent = count > 0 ? `❤️ Binders (${count})` : "🤍 Add to Binder";
             btn.dataset.cardKey = encodeURIComponent(activeZoomCardKey);
-            btn.onclick = (e) => toggleFavoriteByKey(btn.dataset.cardKey, e);
+            btn.onclick = (e) => openBinderPicker(btn.dataset.cardKey, e);
         }
+		function renderZoomBinderTags(cardKey) {
+    const container = document.getElementById("zoom-binder-tags");
+    if (!container) return;
+
+    container.innerHTML = "";
+    const ids = getCardBinderIds(cardKey);
+
+    if (ids.length === 0) {
+        const empty = document.createElement("span");
+        empty.textContent = "Not in any binder";
+        empty.style.cssText = "font-size: 0.78rem; color: #725a41;";
+        container.appendChild(empty);
+        return;
+    }
+
+    const nameById = new Map(binderState.binders.map(b => [b.id, b.name]));
+    ids.forEach(id => {
+        const name = nameById.get(id);
+        if (!name) return;
+
+        const pill = document.createElement("span");
+        pill.textContent = name;
+        pill.style.cssText = "font-family: 'Caveat', cursive; font-size: 1rem; padding: 1px 8px; border-radius: 999px; background: #f4efe6; border: 1px solid var(--accent-gold); color: var(--wood-dark);";
+        container.appendChild(pill);
+    });
+}
 
         function openCardZoom(card, isOwned) {
             const modal = document.getElementById("card-zoom-modal");
@@ -1300,6 +1655,7 @@ function getRarityTier(rarityStr) {
             } else {
                 frame.innerHTML = `<div class="unowned-number-slot"><span>#${card.CardNumber || "??"} (Unowned)</span></div>`;
             }
+			renderZoomBinderTags(activeZoomCardKey);
 
             syncZoomFavButton();
             modal.classList.add("open");
