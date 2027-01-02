@@ -85,15 +85,60 @@
             font-size: 0.9rem;
         }
 
-        .cloud-drawer summary {
-            list-style: none;
-            cursor: pointer;
-            font-family: 'Caveat', cursive;
-            font-size: 1.05rem;
-            font-weight: 700;
-            color: var(--wood-medium);
-            padding: 0.25rem 0;
-        }
+        .cloud-drawer {
+    background: var(--container-bg);
+    border-bottom: 2px solid var(--border-binder);
+    padding: 6px 8px;
+}
+
+.cloud-drawer > summary {
+    list-style: none;
+    cursor: pointer;
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--wood-dark), var(--wood-medium));
+    color: var(--accent-gold);
+    border: 2px solid var(--accent-gold);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'Caveat', cursive;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    box-shadow: 0 3px 8px rgba(42, 27, 18, 0.22);
+}
+
+.cloud-drawer > summary::-webkit-details-marker {
+    display: none;
+}
+
+.cloud-drawer > summary::after {
+    content: "▾";
+    font-size: 1.2rem;
+    transition: transform 0.2s ease;
+}
+
+.cloud-drawer[open] > summary::after {
+    transform: rotate(180deg);
+}
+
+.cloud-drawer .cloud-drawer {
+    background: transparent;
+    border: none;
+    padding: 0.25rem 0 0;
+}
+
+.cloud-drawer .cloud-drawer > summary {
+    min-height: 36px;
+    padding: 0 10px;
+    background: #f4efe6;
+    color: var(--wood-medium);
+    border: 1px dashed var(--border-binder);
+    font-size: 1.15rem;
+    box-shadow: none;
+}
 
         .cloud-drawer .config-actions {
             margin-top: 0.4rem;
