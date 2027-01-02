@@ -479,7 +479,9 @@
         <h1>Card Binder</h1>
     </header>
 
-    <div class="config-panel">
+    <details class="cloud-drawer">
+    <summary>Menu</summary>
+    <div class="config-panel" style="position: relative;">
         <div class="config-group">
             <label for="Franchise-select">Franchise:</label>
             <select id="Franchise-select" onchange="handleFranchiseChange()">
@@ -487,7 +489,7 @@
             </select>
         </div>
 
-        <div class="config-group" style="position: relative;">
+        <div class="config-group">
             <label for="SetName-input">Set:</label>
             <div style="position: relative;">
                 <input type="text" id="SetName-input" placeholder="Type or choose set..." oninput="filterSets()" onfocus="showSetDropdown()" autocomplete="off">
@@ -495,18 +497,20 @@
             </div>
         </div>
 
-        <details class="cloud-drawer">
-    <summary>⚙️ Vault Tools</summary>
-    <div class="config-actions">
+    <details class="cloud-drawer">
+    <summary>Tools</summary>    
+    <div class="config-actions" style="position: relative;">
         <button class="full-span" onclick="refreshMasterData()">🔄 Sync Franchises</button>
         <button onclick="exportSetCSV()">Export History</button>
         <button onclick="syncInventoryFromCloud()">Sync History</button>
         <button class="full-span" onclick="resetCollection()" style="background: linear-gradient(135deg, #a93226, #78281f);">Reset Collection</button>
     </div>
+	</details>
+	<span id="status-badge">Ready</span>
+    </div>
 </details>
 
-        <span id="status-badge">Ready</span>
-    </div>
+        
 
     <details class="view-drawer">
         <summary class="view-drawer-summary">
@@ -579,7 +583,7 @@
     </div>
 
     <script>
-        const ALLOWED_FRANCHISES = ["pokemon", "lorcana", "onepiece", "mtg", "Altered", "CookieRun Braverse", "Elestrals", "Riftbound", "Shadowverse Evolve"];
+        const ALLOWED_FRANCHISES = ["pokemon", "lorcana", "onepiece", "mtg", "altered", "cookierun braverse", "elestrals", "riftbound", "shadowverse evolve"];
         const STORAGE_KEYS = {
             inventory: "tcg_mobile_inventory",
             lastSynced: "tcg_mobile_last_synced",
@@ -683,7 +687,7 @@
 
                 await saveMasterDataToIDB(masterData);
                 populateFranchises();
-                updateStatus("4 franchises synced!");
+                updateStatus("franchises synced!");
             } catch (err) {
                 console.error("GitHub fetch failed:", err);
                 updateStatus("Sync failed. Check connection.");
